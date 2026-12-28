@@ -175,11 +175,15 @@
     return out;
   }
 
-  /* Costruisce un mazzo bilanciato tra IKEA e Death Metal senza ripetizioni */
+  /* Costruisce un mazzo bilanciato tra IKEA e Death Metal senza ripetizioni.
+   * I mobili IKEA citati dai Nanowar in "Valhalleluja" sono sempre inclusi (mescolati a caso). */
   function buildDeck() {
     const diff = state.prefs.difficulty;
     const pool = DATA.entries.filter((item) => diff === 'mixed' || item.difficulty === diff);
-    const ikea = shuffle(pool.filter((item) => item.type === 'ikea'));
+    const ikeaPool = pool.filter((item) => item.type === 'ikea');
+    const ikeaNanowar = shuffle(ikeaPool.filter((item) => item.nanowar));
+    const ikeaOthers = shuffle(ikeaPool.filter((item) => !item.nanowar));
+    const ikea = ikeaNanowar.concat(ikeaOthers);
     const metal = shuffle(pool.filter((item) => item.type === 'metal'));
 
     const maxAvailable = Math.min(state.prefs.count, ikea.length + metal.length);
