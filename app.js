@@ -39,6 +39,7 @@
     particles: document.getElementById('particles-layer'),
 
     btnStart: document.getElementById('btn-start'),
+    btnIntroMusic: document.getElementById('btn-intro-music'),
     btnIntroSound: document.getElementById('btn-intro-sound'),
     btnIntroShortcuts: document.getElementById('btn-intro-shortcuts'),
 
@@ -55,6 +56,7 @@
     btnHandsToggle: document.getElementById('btn-hands-toggle'),
     btnFont: document.getElementById('btn-font'),
     btnBlackout: document.getElementById('btn-blackout'),
+    btnMusic: document.getElementById('btn-music'),
     btnSound: document.getElementById('btn-sound'),
     iconSoundOn: document.getElementById('icon-sound-on'),
     iconSoundOff: document.getElementById('icon-sound-off'),
@@ -120,7 +122,8 @@
       difficulty: 'mixed',
       mode: 'hands',
       brutalFont: false,
-      sound: true
+      sound: true,
+      music: true
     },
     deck: [],
     index: 0,
@@ -145,6 +148,7 @@
       if (['hands', 'solo'].includes(saved.mode)) state.prefs.mode = saved.mode;
       if (typeof saved.brutalFont === 'boolean') state.prefs.brutalFont = saved.brutalFont;
       if (typeof saved.sound === 'boolean') state.prefs.sound = saved.sound;
+      if (typeof saved.music === 'boolean') state.prefs.music = saved.music;
     } catch (_) {
       /* ignore storage errors */
     }
@@ -221,10 +225,16 @@
 
   function syncSoundUI() {
     SOUND.setEnabled(state.prefs.sound);
+    SOUND.setMusicEnabled(state.prefs.music);
+    const musicActive = state.prefs.sound && state.prefs.music;
     els.btnIntroSound.textContent = state.prefs.sound ? 'Audio: ON' : 'Audio: OFF';
+    els.btnIntroMusic.textContent = state.prefs.music ? 'Café Jazz: ON' : 'Café Jazz: OFF';
+    els.btnIntroMusic.style.opacity = state.prefs.sound ? '1' : '0.45';
     els.iconSoundOn.classList.toggle('is-hidden', !state.prefs.sound);
     els.iconSoundOff.classList.toggle('is-hidden', state.prefs.sound);
     els.btnSound.classList.toggle('is-active', false);
+    els.btnMusic.classList.toggle('is-active', musicActive);
+    els.btnMusic.setAttribute('aria-pressed', String(state.prefs.music));
   }
 
   function syncFontUI() {
@@ -341,6 +351,7 @@
   function startRound(customDeck) {
     SOUND.ensure();
     SOUND.playClick();
+    if (state.prefs.sound && state.prefs.music) SOUND.startMuzak();
     state.deck = customDeck ? customDeck.slice() : buildDeck();
     state.index = 0;
     state.history = [];
@@ -362,6 +373,7 @@
     setActiveScreen('question');
     els.phaseQuestion.classList.add('is-active');
     els.phaseReveal.classList.remove('is-active');
+    SOUND.resumeMuzakSoftly();
 
     const total = state.deck.length;
     const current = state.index + 1;
@@ -650,6 +662,7 @@
     const next = typeof force === 'boolean' ? force : !els.blackout.classList.contains('is-open');
     els.blackout.classList.toggle('is-open', next);
     els.blackout.setAttribute('aria-hidden', String(!next));
+    SOUND.setMuzakSuspense(next);
   }
 
   function toggleShortcuts(force) {
@@ -662,7 +675,27 @@
     state.prefs.sound = !state.prefs.sound;
     savePrefs();
     syncSoundUI();
-    if (state.prefs.sound) SOUND.playClick();
+    if (state.prefs.sound) {
+      SOUND.playClick();
+      if (state.prefs.music) SOUND.startMuzak();
+    }
+  }
+
+  function toggleMusic() {
+    state.prefs.music = !state.prefs.music;
+    savePrefs();
+    syncSoundUI();
+    if (state.prefs.sound) {
+      SOUND.ensure();
+      SOUND.playClick();
+      if (state.prefs.music) {
+        SOUND.startMuzak();
+        if (state.phase === 'reveal') {
+          const entry = state.deck[state.index];
+          if (entry && entry.type === 'metal') SOUND.cutMuzakForMetal();
+        }
+      }
+    }
   }
 
   function toggleFont() {
@@ -689,6 +722,7 @@
   });
 
   els.btnStart.addEventListener('click', () => startRound());
+  els.btnIntroMusic.addEventListener('click', toggleMusic);
   els.btnIntroSound.addEventListener('click', toggleSound);
   els.btnIntroShortcuts.addEventListener('click', () => toggleShortcuts(true));
 
@@ -722,12 +756,14 @@
   els.btnTimer.addEventListener('click', toggleTimer);
   els.btnFont.addEventListener('click', toggleFont);
   els.btnBlackout.addEventListener('click', () => toggleBlackout());
+  els.btnMusic.addEventListener('click', toggleMusic);
   els.btnSound.addEventListener('click', toggleSound);
   els.btnFullscreen.addEventListener('click', toggleFullscreen);
   els.btnShortcuts.addEventListener('click', () => toggleShortcuts(true));
   els.btnQuit.addEventListener('click', () => {
     stopTimer();
     setActiveScreen('intro');
+    SOUND.resumeMuzakSoftly();
     syncIntroChips();
   });
 
@@ -745,6 +781,7 @@
   els.btnReplaySame.addEventListener('click', () => startRound(state.deck));
   els.btnBackMenu.addEventListener('click', () => {
     setActiveScreen('intro');
+    SOUND.resumeMuzakSoftly();
     syncIntroChips();
   });
 
@@ -810,6 +847,12 @@
       return;
     }
 
+    if (key === 'l') {
+      e.preventDefault();
+      toggleMusic();
+      return;
+    }
+
     if (key === 'g') {
       e.preventDefault();
       toggleFont();
@@ -855,6 +898,17 @@
       }
     }
   });
+
+  /* Avvia la muzak da showroom alla prima interazione utente (policy autoplay browser) */
+  function unlockMuzakOnce() {
+    if (state.prefs.sound && state.prefs.music) {
+      SOUND.startMuzak();
+    }
+    window.removeEventListener('pointerdown', unlockMuzakOnce);
+    window.removeEventListener('keydown', unlockMuzakOnce);
+  }
+  window.addEventListener('pointerdown', unlockMuzakOnce, { passive: true });
+  window.addEventListener('keydown', unlockMuzakOnce, { passive: true });
 
   /* Evita che un clic col mouse lasci il focus sul pulsante bloccando Spazio/Invio */
   document.addEventListener('click', (e) => {

@@ -1,14 +1,91 @@
-/* Effetti sonori sintetizzati al 100% via Web Audio API: zero file mp3, 100% offline. */
+/* Effetti sonori + "IKEA Relaxing Café" (Smooth Jazz Piano, Upright Bass, Spazzole,
+ * Riverbero sala & Ambience da caffetteria) sintetizzati al 100% via Web Audio API — zero file esterni, 100% offline. */
 (function () {
+  function midiToFreq(m) {
+    return 440 * Math.pow(2, (m - 69) / 12);
+  }
+
+  // Progressione 16 battute Smooth Café Jazz in Fa maggiore (warm ii–V–I–vi, turnarounds rilassati)
+  const JAZZ_BARS = [
+    { chord: [53, 57, 60, 64, 67], bass: [41, 43, 45, 48] }, // Fmaj9
+    { chord: [50, 57, 60, 64, 65], bass: [45, 43, 41, 40] }, // Dm9
+    { chord: [55, 58, 62, 65, 69], bass: [43, 45, 46, 47] }, // Gm9
+    { chord: [52, 58, 62, 65, 69], bass: [48, 46, 45, 43] }, // C13sus4 / C13
+    { chord: [53, 57, 60, 64, 67], bass: [41, 44, 45, 48] }, // Fmaj9
+    { chord: [55, 60, 64, 67, 71], bass: [45, 48, 50, 49] }, // Am9
+    { chord: [50, 53, 57, 60, 64], bass: [50, 48, 46, 45] }, // Dm9
+    { chord: [55, 58, 62, 65, 67], bass: [43, 41, 43, 47] }, // Gm7 -> walk up
+    { chord: [52, 58, 62, 64, 67], bass: [48, 43, 46, 44] }, // C9
+    { chord: [53, 57, 60, 64, 69], bass: [41, 45, 48, 47] }, // Fmaj13
+    { chord: [51, 55, 58, 62, 65], bass: [46, 45, 44, 43] }, // Bbmaj9/Eb color -> soft drop
+    { chord: [53, 57, 60, 62, 65], bass: [46, 43, 41, 40] }, // Bbmaj7/F feel
+    { chord: [52, 57, 60, 64, 67], bass: [45, 43, 42, 41] }, // Am7 (walking down)
+    { chord: [50, 57, 60, 64, 65], bass: [38, 41, 43, 44] }, // Dm9
+    { chord: [55, 58, 62, 65, 69], bass: [43, 46, 48, 47] }, // Gm9
+    { chord: [52, 58, 62, 67, 69], bass: [48, 46, 43, 40] }  // C13 turnaround -> F
+  ];
+
+  // Frasi melodiche morbide (pianoforte lounge / sax soffuso) su griglia di 128 ottavi (16 battute × 8)
+  const JAZZ_MELODY = [
+    { step: 2, midi: 76, len: 3.0, vel: 0.085 },
+    { step: 6, midi: 74, len: 2.2, vel: 0.075 },
+    { step: 10, midi: 72, len: 3.6, vel: 0.08 },
+    { step: 18, midi: 74, len: 2.6, vel: 0.08 },
+    { step: 21, midi: 72, len: 2.0, vel: 0.07 },
+    { step: 24, midi: 70, len: 2.4, vel: 0.075 },
+    { step: 28, midi: 69, len: 3.5, vel: 0.075 },
+    { step: 36, midi: 72, len: 2.8, vel: 0.08 },
+    { step: 40, midi: 76, len: 2.6, vel: 0.09 },
+    { step: 43, midi: 79, len: 3.4, vel: 0.08 },
+    { step: 50, midi: 77, len: 2.8, vel: 0.08 },
+    { step: 54, midi: 74, len: 2.5, vel: 0.072 },
+    { step: 58, midi: 72, len: 3.2, vel: 0.075 },
+    { step: 66, midi: 74, len: 2.4, vel: 0.08 },
+    { step: 70, midi: 76, len: 3.6, vel: 0.085 },
+    { step: 76, midi: 74, len: 2.6, vel: 0.075 },
+    { step: 80, midi: 70, len: 3.2, vel: 0.08 },
+    { step: 86, midi: 72, len: 2.6, vel: 0.075 },
+    { step: 92, midi: 69, len: 3.2, vel: 0.075 },
+    { step: 100, midi: 72, len: 2.8, vel: 0.082 },
+    { step: 104, midi: 74, len: 2.2, vel: 0.075 },
+    { step: 107, midi: 76, len: 3.0, vel: 0.085 },
+    { step: 112, midi: 77, len: 3.4, vel: 0.08 },
+    { step: 118, midi: 74, len: 2.6, vel: 0.075 },
+    { step: 122, midi: 72, len: 4.5, vel: 0.085 }
+  ];
+
+  const MELODY_BY_STEP = new Map();
+  JAZZ_MELODY.forEach((n) => MELODY_BY_STEP.set(n.step, n));
+
   class SoundEngine {
     constructor() {
       this.ctx = null;
       this.enabled = true;
+      this.musicEnabled = true;
       this.noiseBuffer = null;
+      this.brownNoiseBuffer = null;
+
+      // Bus musica & ambience da caffetteria
+      this.musicBus = null;
+      this.musicFilter = null;
+      this.reverbSend = null;
+      this.convolver = null;
+      this.ambienceSource = null;
+      this.ambienceGain = null;
+      this.ambienceLfo = null;
+      this.cupTimer = null;
+
+      // Scheduler jazz
+      this.musicScheduler = null;
+      this.musicRunning = false;
+      this.musicStep = 0;
+      this.nextNoteTime = 0;
+      this.musicDuckTimeout = null;
+      this.musicMode = 'on'; // 'on' | 'duck' | 'muted' | 'cut'
     }
 
     ensure() {
-      if (!this.enabled) return null;
+      if (!this.enabled && !this.musicEnabled) return null;
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtx) return null;
       if (!this.ctx) {
@@ -17,24 +94,513 @@
       if (this.ctx.state === 'suspended') {
         this.ctx.resume().catch(() => {});
       }
+      if (!this.musicBus && this.ctx) {
+        this.setupCafeBus(this.ctx);
+      }
       return this.ctx;
+    }
+
+    setupCafeBus(ctx) {
+      this.musicFilter = ctx.createBiquadFilter();
+      this.musicFilter.type = 'lowpass';
+      this.musicFilter.frequency.value = 1750;
+      this.musicFilter.Q.value = 0.55;
+
+      this.musicBus = ctx.createGain();
+      this.musicBus.gain.value = 0.0001;
+
+      // Riverbero caldo da caffè in legno sintetizzato offline (Impulse Response 1.5s)
+      this.convolver = ctx.createConvolver();
+      this.convolver.buffer = this.createRoomImpulse(ctx, 1.5, 2.8);
+
+      this.reverbSend = ctx.createGain();
+      this.reverbSend.gain.value = 0.34;
+
+      const dryGain = ctx.createGain();
+      dryGain.gain.value = 0.78;
+
+      this.musicFilter.connect(dryGain);
+      dryGain.connect(this.musicBus);
+
+      this.musicFilter.connect(this.reverbSend);
+      this.reverbSend.connect(this.convolver);
+      this.convolver.connect(this.musicBus);
+
+      this.musicBus.connect(ctx.destination);
+    }
+
+    createRoomImpulse(ctx, seconds, decay) {
+      const length = Math.floor(ctx.sampleRate * seconds);
+      const impulse = ctx.createBuffer(2, length, ctx.sampleRate);
+      for (let ch = 0; ch < 2; ch += 1) {
+        const data = impulse.getChannelData(ch);
+        let prev = 0;
+        for (let i = 0; i < length; i += 1) {
+          const t = i / length;
+          const env = Math.pow(1 - t, decay);
+          // Rumore leggermente scurito (legno/sala caffè, mai metallico)
+          const white = Math.random() * 2 - 1;
+          prev = prev * 0.62 + white * 0.38;
+          data[i] = prev * env * 0.55;
+        }
+      }
+      return impulse;
     }
 
     setEnabled(flag) {
       this.enabled = Boolean(flag);
+      if (!this.enabled) {
+        this.applyMusicTarget(0.0001, 0.08);
+      } else if (this.musicEnabled && this.musicRunning) {
+        this.applyCurrentMusicMode();
+      }
+    }
+
+    setMusicEnabled(flag) {
+      this.musicEnabled = Boolean(flag);
+      if (!this.musicEnabled) {
+        this.stopMuzak();
+      } else if (this.enabled && this.ctx) {
+        this.startMuzak();
+        this.applyCurrentMusicMode();
+      }
+    }
+
+    applyMusicTarget(val, tau) {
+      if (!this.ctx || !this.musicBus) return;
+      const now = this.ctx.currentTime;
+      const g = this.musicBus.gain;
+      g.cancelScheduledValues(now);
+      g.setTargetAtTime(Math.max(0.0001, val), now, tau);
+    }
+
+    applyCurrentMusicMode() {
+      if (!this.enabled || !this.musicEnabled) {
+        this.applyMusicTarget(0.0001, 0.06);
+        return;
+      }
+      if (this.musicMode === 'on') {
+        this.applyMusicTarget(0.32, 0.35);
+      } else if (this.musicMode === 'duck') {
+        this.applyMusicTarget(0.11, 0.14);
+      } else if (this.musicMode === 'cut') {
+        this.applyMusicTarget(0.0001, 0.014);
+      } else {
+        this.applyMusicTarget(0.0001, 0.18);
+      }
+    }
+
+    startCafeAmbience(ctx) {
+      if (this.ambienceSource) return;
+      const src = ctx.createBufferSource();
+      src.buffer = this.getBrownNoiseBuffer(ctx);
+      src.loop = true;
+
+      // Rumore di sala caffetteria caldo e morbidissimo (lontano chiacchiericcio/aria condizionata lounge)
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = 340;
+      bp.Q.value = 0.65;
+
+      const gain = ctx.createGain();
+      gain.gain.value = 0.032;
+
+      // Lenta modulazione organica della frequenza per evitare l'effetto "rumore fisso"
+      const lfo = ctx.createOscillator();
+      const lfoGain = ctx.createGain();
+      lfo.type = 'sine';
+      lfo.frequency.value = 0.14;
+      lfoGain.gain.value = 85;
+      lfo.connect(lfoGain);
+      lfoGain.connect(bp.frequency);
+
+      src.connect(bp);
+      bp.connect(gain);
+      gain.connect(this.musicBus);
+
+      src.start();
+      lfo.start();
+      this.ambienceSource = src;
+      this.ambienceGain = gain;
+      this.ambienceLfo = lfo;
+
+      this.scheduleNextCupClink();
+    }
+
+    stopCafeAmbience() {
+      if (this.cupTimer) {
+        clearTimeout(this.cupTimer);
+        this.cupTimer = null;
+      }
+      if (this.ambienceSource) {
+        try { this.ambienceSource.stop(); } catch (_) {}
+        this.ambienceSource.disconnect();
+        this.ambienceSource = null;
+      }
+      if (this.ambienceLfo) {
+        try { this.ambienceLfo.stop(); } catch (_) {}
+        this.ambienceLfo.disconnect();
+        this.ambienceLfo = null;
+      }
+      if (this.ambienceGain) {
+        this.ambienceGain.disconnect();
+        this.ambienceGain = null;
+      }
+    }
+
+    scheduleNextCupClink() {
+      if (this.cupTimer) clearTimeout(this.cupTimer);
+      const delayMs = 6500 + Math.random() * 8500;
+      this.cupTimer = setTimeout(() => {
+        if (!this.musicRunning || !this.enabled || !this.musicEnabled) return;
+        if (this.musicMode === 'on' && this.ctx) {
+          this.playCupClink(this.ctx.currentTime + 0.04);
+        }
+        this.scheduleNextCupClink();
+      }, delayMs);
+    }
+
+    /* Tintinnio lontano di tazzina in porcellana sul piattino */
+    playCupClink(time) {
+      const ctx = this.ctx;
+      if (!ctx || !this.musicBus) return;
+      const base = 2450 + Math.random() * 480;
+      [1, 1.51, 2.08].forEach((mult, idx) => {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(base * mult, time + idx * 0.002);
+        const amp = idx === 0 ? 0.011 : 0.006;
+        g.gain.setValueAtTime(0.0001, time);
+        g.gain.linearRampToValueAtTime(amp, time + 0.003);
+        g.gain.exponentialRampToValueAtTime(0.0001, time + 0.14 / (idx + 1));
+        osc.connect(g);
+        g.connect(this.reverbSend);
+        osc.start(time);
+        osc.stop(time + 0.18);
+      });
+    }
+
+    startMuzak() {
+      if (!this.enabled || !this.musicEnabled) return;
+      const ctx = this.ensure();
+      if (!ctx) return;
+
+      if (this.musicRunning) {
+        if (this.musicMode === 'cut' || this.musicMode === 'muted') {
+          this.musicMode = 'on';
+          this.applyCurrentMusicMode();
+        }
+        return;
+      }
+
+      this.musicRunning = true;
+      this.musicMode = 'on';
+      this.musicStep = 0;
+      this.nextNoteTime = ctx.currentTime + 0.06;
+      this.startCafeAmbience(ctx);
+      this.applyCurrentMusicMode();
+
+      const eighthSec = 60 / 82 / 2; // 82 BPM: tempo caldo e rilassato da coffee shop jazz
+      const lookaheadSec = 0.22;
+
+      this.musicScheduler = setInterval(() => {
+        if (!this.ctx || !this.musicRunning || !this.enabled || !this.musicEnabled) return;
+        while (this.nextNoteTime < this.ctx.currentTime + lookaheadSec) {
+          // Leggero swing jazz sugli ottavi dispari
+          const swingOffset = this.musicStep % 2 === 1 ? eighthSec * 0.26 : 0;
+          this.scheduleJazzStep(this.musicStep, this.nextNoteTime + swingOffset, eighthSec);
+          this.nextNoteTime += eighthSec;
+          this.musicStep = (this.musicStep + 1) % 128;
+        }
+      }, 45);
+    }
+
+    stopMuzak() {
+      if (this.musicDuckTimeout) {
+        clearTimeout(this.musicDuckTimeout);
+        this.musicDuckTimeout = null;
+      }
+      if (this.musicScheduler) {
+        clearInterval(this.musicScheduler);
+        this.musicScheduler = null;
+      }
+      this.stopCafeAmbience();
+      this.musicRunning = false;
+      this.musicMode = 'muted';
+      this.applyMusicTarget(0.0001, 0.08);
+    }
+
+    /* Riduce dolcemente il caffè jazz durante il jingle IKEA, poi lo riporta su */
+    duckMuzakForIkea() {
+      if (this.musicDuckTimeout) clearTimeout(this.musicDuckTimeout);
+      if (!this.musicRunning) return;
+      this.musicMode = 'duck';
+      this.applyCurrentMusicMode();
+      this.musicDuckTimeout = setTimeout(() => {
+        if (this.musicRunning && this.musicMode === 'duck') {
+          this.musicMode = 'on';
+          this.applyCurrentMusicMode();
+        }
+      }, 1000);
+    }
+
+    /* Taglio netto di musica + ambience caffetteria sul reveal Death Metal */
+    cutMuzakForMetal() {
+      if (this.musicDuckTimeout) {
+        clearTimeout(this.musicDuckTimeout);
+        this.musicDuckTimeout = null;
+      }
+      this.musicMode = 'cut';
+      this.applyCurrentMusicMode();
+    }
+
+    setMuzakSuspense(active) {
+      if (!this.musicRunning || this.musicMode === 'cut') return;
+      this.musicMode = active ? 'duck' : 'on';
+      this.applyCurrentMusicMode();
+    }
+
+    resumeMuzakSoftly() {
+      if (!this.enabled || !this.musicEnabled) return;
+      if (!this.musicRunning) {
+        this.startMuzak();
+        return;
+      }
+      if (this.musicDuckTimeout) {
+        clearTimeout(this.musicDuckTimeout);
+        this.musicDuckTimeout = null;
+      }
+      this.musicMode = 'on';
+      this.applyCurrentMusicMode();
+    }
+
+    scheduleJazzStep(step, time, eighthSec) {
+      const bar = Math.floor(step / 8);
+      const sub = step % 8; // 0..7 ottavi nella battuta
+      const barData = JAZZ_BARS[bar];
+
+      // Contrabbasso walking jazz su ogni quarto (0, 2, 4, 6)
+      if (sub % 2 === 0) {
+        const beat = sub / 2;
+        const bassMidi = barData.bass[beat];
+        const vel = beat === 0 ? 0.28 : 0.21;
+        this.playUprightBass(bassMidi, time, eighthSec * 1.9, vel);
+      }
+
+      // Comping pianoforte / Rhodes morbido con voicing jazz aperti (comping variato)
+      const compBar = bar % 2 === 0;
+      if (compBar && (sub === 0 || sub === 5)) {
+        const dur = sub === 0 ? eighthSec * 4.4 : eighthSec * 2.8;
+        this.playCafePianoChord(barData.chord, time, dur, sub === 0 ? 0.16 : 0.105);
+      } else if (!compBar && (sub === 0 || sub === 3 || sub === 6)) {
+        const dur = sub === 3 ? eighthSec * 2.6 : eighthSec * 2.4;
+        this.playCafePianoChord(barData.chord, time, dur, sub === 0 ? 0.145 : 0.095);
+      }
+
+      // Spazzole jazz ultra-delicate: ride swing sui quarti + skip note, brush sweep sul 2 e 4
+      if (sub === 0 || sub === 2 || sub === 4 || sub === 6) {
+        this.playBrushRide(time, sub === 2 || sub === 6 ? 0.026 : 0.018);
+      }
+      if (sub === 3 || sub === 7) {
+        this.playBrushRide(time, 0.015);
+      }
+      if (sub === 2 || sub === 6) {
+        this.playBrushSweep(time, eighthSec * 0.9, 0.022);
+      }
+
+      // Melodia morbida solista (pianoforte caldo / vibrato delicato)
+      const mel = MELODY_BY_STEP.get(step);
+      if (mel) {
+        this.playCafeLead(mel.midi, time, eighthSec * mel.len, mel.vel);
+      }
+    }
+
+    playCafePianoChord(notes, time, dur, vel) {
+      const ctx = this.ctx;
+      notes.forEach((midi, idx) => {
+        const freq = midiToFreq(midi);
+        const osc = ctx.createOscillator();
+        const harmonic = ctx.createOscillator();
+        const g = ctx.createGain();
+        const hg = ctx.createGain();
+
+        // Suono caldo da pianoforte acustico morbido / Rhodes vintage
+        osc.type = 'triangle';
+        harmonic.type = 'sine';
+        osc.frequency.setValueAtTime(freq, time);
+        harmonic.frequency.setValueAtTime(freq * 2, time);
+
+        // Micro-roll naturale della mano sinistra
+        const t = time + idx * 0.014 + Math.random() * 0.006;
+        const perNote = vel / notes.length;
+
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(perNote, t + 0.022);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+
+        hg.gain.setValueAtTime(0.28, t);
+        hg.gain.exponentialRampToValueAtTime(0.01, t + Math.min(0.45, dur));
+
+        osc.connect(g);
+        harmonic.connect(hg);
+        hg.connect(g);
+        g.connect(this.musicFilter);
+
+        osc.start(t);
+        harmonic.start(t);
+        osc.stop(t + dur + 0.05);
+        harmonic.stop(t + dur + 0.05);
+      });
+    }
+
+    playCafeLead(midi, time, dur, vel) {
+      const ctx = this.ctx;
+      const freq = midiToFreq(midi);
+      const osc = ctx.createOscillator();
+      const overtone = ctx.createOscillator();
+      const vibrato = ctx.createOscillator();
+      const vibGain = ctx.createGain();
+      const g = ctx.createGain();
+      const og = ctx.createGain();
+
+      osc.type = 'sine';
+      overtone.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, time);
+      overtone.frequency.setValueAtTime(freq * 2, time);
+
+      // Vibrato lievissimo tipo lounge sax / Rhodes
+      vibrato.type = 'sine';
+      vibrato.frequency.value = 4.6;
+      vibGain.gain.setValueAtTime(0.0, time);
+      vibGain.gain.linearRampToValueAtTime(freq * 0.004, time + Math.min(0.35, dur * 0.5));
+      vibrato.connect(vibGain);
+      vibGain.connect(osc.frequency);
+
+      g.gain.setValueAtTime(0.0001, time);
+      g.gain.linearRampToValueAtTime(vel, time + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+
+      og.gain.setValueAtTime(0.2, time);
+      og.gain.exponentialRampToValueAtTime(0.01, time + dur * 0.5);
+
+      osc.connect(g);
+      overtone.connect(og);
+      og.connect(g);
+      g.connect(this.musicFilter);
+
+      osc.start(time);
+      overtone.start(time);
+      vibrato.start(time);
+      osc.stop(time + dur + 0.05);
+      overtone.stop(time + dur + 0.05);
+      vibrato.stop(time + dur + 0.05);
+    }
+
+    playUprightBass(midi, time, dur, vel) {
+      const ctx = this.ctx;
+      const freq = midiToFreq(midi);
+      const osc = ctx.createOscillator();
+      const pluck = ctx.createOscillator();
+      const pg = ctx.createGain();
+      const lp = ctx.createBiquadFilter();
+      const g = ctx.createGain();
+
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, time);
+      pluck.type = 'triangle';
+      pluck.frequency.setValueAtTime(freq * 2, time);
+
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(420, time);
+      lp.frequency.exponentialRampToValueAtTime(160, time + dur * 0.7);
+
+      g.gain.setValueAtTime(0.0001, time);
+      g.gain.linearRampToValueAtTime(vel, time + 0.016);
+      g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+
+      pg.gain.setValueAtTime(0.22, time);
+      pg.gain.exponentialRampToValueAtTime(0.001, time + 0.09);
+
+      osc.connect(lp);
+      pluck.connect(pg);
+      pg.connect(lp);
+      lp.connect(g);
+      g.connect(this.musicBus);
+
+      osc.start(time);
+      pluck.start(time);
+      osc.stop(time + dur + 0.04);
+      pluck.stop(time + 0.11);
+    }
+
+    playBrushRide(time, vel) {
+      const ctx = this.ctx;
+      const src = ctx.createBufferSource();
+      src.buffer = this.getNoiseBuffer(ctx);
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'bandpass';
+      hp.frequency.setValueAtTime(7600, time);
+      hp.Q.setValueAtTime(2.6, time);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, time);
+      g.gain.linearRampToValueAtTime(vel, time + 0.005);
+      g.gain.exponentialRampToValueAtTime(0.0001, time + 0.085);
+      src.connect(hp);
+      hp.connect(g);
+      g.connect(this.musicFilter);
+      src.start(time);
+      src.stop(time + 0.095);
+    }
+
+    playBrushSweep(time, dur, vel) {
+      const ctx = this.ctx;
+      const src = ctx.createBufferSource();
+      src.buffer = this.getNoiseBuffer(ctx);
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(3400, time);
+      bp.frequency.exponentialRampToValueAtTime(2100, time + dur);
+      bp.Q.setValueAtTime(1.1, time);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, time);
+      g.gain.linearRampToValueAtTime(vel, time + 0.04);
+      g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+      src.connect(bp);
+      bp.connect(g);
+      g.connect(this.musicFilter);
+      src.start(time);
+      src.stop(time + dur + 0.03);
     }
 
     getNoiseBuffer(ctx) {
       if (this.noiseBuffer && this.noiseBuffer.sampleRate === ctx.sampleRate) {
         return this.noiseBuffer;
       }
-      const len = ctx.sampleRate * 0.6;
+      const len = ctx.sampleRate * 0.8;
       const buf = ctx.createBuffer(1, len, ctx.sampleRate);
       const data = buf.getChannelData(0);
       for (let i = 0; i < len; i += 1) {
         data[i] = Math.random() * 2 - 1;
       }
       this.noiseBuffer = buf;
+      return buf;
+    }
+
+    getBrownNoiseBuffer(ctx) {
+      if (this.brownNoiseBuffer && this.brownNoiseBuffer.sampleRate === ctx.sampleRate) {
+        return this.brownNoiseBuffer;
+      }
+      const len = ctx.sampleRate * 4;
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      let lastOut = 0;
+      for (let i = 0; i < len; i += 1) {
+        const white = Math.random() * 2 - 1;
+        lastOut = (lastOut + 0.02 * white) / 1.02;
+        data[i] = lastOut * 3.2;
+      }
+      this.brownNoiseBuffer = buf;
       return buf;
     }
 
@@ -50,6 +616,7 @@
     }
 
     playClick() {
+      if (!this.enabled) return;
       const ctx = this.ensure();
       if (!ctx) return;
       const now = ctx.currentTime;
@@ -67,6 +634,7 @@
     }
 
     playTick(urgent) {
+      if (!this.enabled) return;
       const ctx = this.ensure();
       if (!ctx) return;
       const now = ctx.currentTime;
@@ -85,6 +653,7 @@
     }
 
     playTimerEnd() {
+      if (!this.enabled) return;
       const ctx = this.ensure();
       if (!ctx) return;
       const now = ctx.currentTime;
@@ -104,6 +673,8 @@
 
     /* Ding-dong allegro da magazzino svedese! */
     playIkeaReveal() {
+      this.duckMuzakForIkea();
+      if (!this.enabled) return;
       const ctx = this.ensure();
       if (!ctx) return;
       const now = ctx.currentTime;
@@ -137,8 +708,10 @@
       });
     }
 
-    /* Power chord distorto + sub-kick da cantina black/death metal! */
+    /* Power chord distorto + sub-kick da cantina black/death metal (taglia il caffè jazz di netto!) */
     playMetalReveal() {
+      this.cutMuzakForMetal();
+      if (!this.enabled) return;
       const ctx = this.ensure();
       if (!ctx) return;
       const now = ctx.currentTime;
@@ -160,7 +733,6 @@
       lp.connect(master);
       master.connect(ctx.destination);
 
-      // Power chord drop-D / tritone-ish crunch (D2, A2, D3, F2 slight grit)
       [73.42, 110.0, 146.83, 73.9].forEach((freq, i) => {
         const osc = ctx.createOscillator();
         osc.type = i % 2 === 0 ? 'sawtooth' : 'square';
@@ -174,7 +746,6 @@
         osc.stop(now + 1.05);
       });
 
-      // Kick slam
       const kick = ctx.createOscillator();
       const kg = ctx.createGain();
       kick.type = 'sine';
@@ -187,7 +758,6 @@
       kick.start(now);
       kick.stop(now + 0.28);
 
-      // Crash cymbal noise burst
       const noise = ctx.createBufferSource();
       noise.buffer = this.getNoiseBuffer(ctx);
       const hp = ctx.createBiquadFilter();
@@ -204,6 +774,7 @@
     }
 
     playOutcome(correct) {
+      if (!this.enabled) return;
       const ctx = this.ensure();
       if (!ctx) return;
       const now = ctx.currentTime;
@@ -223,12 +794,14 @@
     }
 
     playFanfare(highScore) {
+      if (!this.enabled) return;
       const ctx = this.ensure();
       if (!ctx) return;
       if (highScore) {
         this.playIkeaReveal();
         setTimeout(() => this.playMetalReveal(), 360);
       } else {
+        this.resumeMuzakSoftly();
         this.playOutcome(false);
       }
     }

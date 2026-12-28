@@ -14,7 +14,7 @@ Scarica i file del repository e apri direttamente [`index.html`](./index.html) c
 
 - Zero font esterni o CDN
 - Zero immagini esterne (solo SVG inline)
-- Effetti sonori sintetizzati al volo via **Web Audio API** (jingle svedese per i mobili IKEA, power chord distorto per le band metal)
+- Effetti sonori e **IKEA Relaxing Café Jazz** sintetizzati al volo via **Web Audio API** (smooth jazz 82 BPM in 16 battute con pianoforte morbido, contrabbasso walking, spazzole, riverbero sala caldo, lieve ambience da caffetteria e tintinnii lontani di tazzina; jingle svedese sul reveal IKEA, taglio netto di musica e ambience + power chord distorto sul reveal Metal)
 - Database verificato con **30 prodotti IKEA reali** e **30 band Death/Black/Extreme Metal reali** (divisi in livello *Classica* e *Difficile*)
 
 ## Modalità "Alzata di mano"
@@ -39,6 +39,7 @@ Scarica i file del repository e apri direttamente [`index.html`](./index.html) c
 | `G` | Alterna font **Pulito** e **Brutal SVG** |
 | `B` | Schermo nero suspense |
 | `R` | Riascolta il jingle IKEA o il riff Death Metal |
-| `S` | Audio ON / OFF |
+| `L` | IKEA Café Jazz & ambience ON / OFF |
+| `S` | Audio generale ON / OFF |
 | `F` | Schermo intero |
 | `?` | Apri la legenda scorciatoie |

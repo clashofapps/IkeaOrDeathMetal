@@ -99,6 +99,7 @@
           </button>
 
           <div class="intro-secondary-row">
+            <button type="button" id="btn-intro-music" class="btn-ghost">Café Jazz: ON</button>
             <button type="button" id="btn-intro-sound" class="btn-ghost">Audio: ON</button>
             <button type="button" id="btn-intro-shortcuts" class="btn-ghost">Tasti presentatore</button>
           </div>
@@ -153,6 +154,15 @@
             <rect x="3" y="5" width="18" height="14" rx="2" />
             <path d="M7 12h10" stroke-linecap="square" />
           </svg>
+        </button>
+
+        <button type="button" id="btn-music" class="hud-btn" title="Attiva/disattiva IKEA Café Jazz & ambience (L)" aria-label="IKEA Café Jazz" aria-pressed="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <path d="M9 18V6l11-2v12" stroke-linecap="round" stroke-linejoin="round" />
+            <circle cx="6.5" cy="18" r="2.5" />
+            <circle cx="17.5" cy="16" r="2.5" />
+          </svg>
+          <span class="hud-text">Jazz</span>
         </button>
 
         <button type="button" id="btn-sound" class="hud-btn" title="Attiva/disattiva audio (S)" aria-label="Audio">
@@ -382,7 +392,8 @@
         <li><span>Font Pulito / Brutal SVG</span><span><kbd>G</kbd></span></li>
         <li><span>Schermo nero suspense</span><span><kbd>B</kbd></span></li>
         <li><span>Riascolta jingle / riff</span><span><kbd>R</kbd></span></li>
-        <li><span>Audio ON / OFF</span><span><kbd>S</kbd></span></li>
+        <li><span>IKEA Café Jazz ON / OFF</span><span><kbd>L</kbd></span></li>
+        <li><span>Audio generale ON / OFF</span><span><kbd>S</kbd></span></li>
         <li><span>Schermo intero</span><span><kbd>F</kbd></span></li>
       </ul>
     </div>
