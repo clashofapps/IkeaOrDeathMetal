@@ -1,9 +1,10 @@
-/* Database verificato: 30 prodotti IKEA reali + 30 band Death/Black/Extreme Metal reali.
+/* Database verificato: 34 prodotti IKEA reali (inclusi tutti quelli di "Valhalleluja" dei Nanowar of Steel)
+ * + 34 band Death/Black/Extreme Metal poco note e dal nome "trappola" (zero nomi famosi o inglesismi).
  * Esporto su window.IODM_DATA così funziona anche aprendo index.html via file:// senza server.
  */
 window.IODM_DATA = {
   entries: [
-    /* ===================== IKEA — CLASSICA (15) ===================== */
+    /* ===================== IKEA — CLASSICA (17) ===================== */
     {
       name: 'KALLAX',
       type: 'ikea',
@@ -62,7 +63,9 @@ window.IODM_DATA = {
       label: 'Serie di divani',
       origin: 'Catalogo IKEA · Soggiorno',
       meta: 'BRACCIOLI: LARGHI',
-      fact: 'Nome corto e spigoloso da demo underground, ma è un divano basso per maratone sul divano.'
+      fact: 'Nome corto e spigoloso da demo underground, ma è un divano basso per maratone sul divano.',
+      nanowar: true,
+      nanowarQuip: '«Valhalleluja!» — Ma eravate attenti quando i Nanowar of Steel lo cantavano in coro insieme al Beddinge?!'
     },
     {
       name: 'STRANDMON',
@@ -154,8 +157,32 @@ window.IODM_DATA = {
       meta: 'Significa "foresta della giungla"',
       fact: 'Un nome che urla doom metal norvegese, per l’orsone morbido più abbracciato di Internet.'
     },
+    {
+      name: 'BESTÅ',
+      type: 'ikea',
+      difficulty: 'classic',
+      icon: 'storage',
+      label: 'Sistema mobile TV e contenitori',
+      origin: 'Catalogo IKEA · Soggiorno',
+      meta: 'MODULARE: INFINITO',
+      fact: 'Una delle serie contenitori più amate di IKEA: ante, cassetti e combinazioni per ogni parete.',
+      nanowar: true,
+      nanowarQuip: 'BESTÅ, ora pro nobis! Se non l’avete indovinato, vi siete distratti proprio durante la litania dei Nanowar in Valhalleluja!'
+    },
+    {
+      name: 'SLATTUM',
+      type: 'ikea',
+      difficulty: 'classic',
+      icon: 'bed',
+      label: 'Giroletto imbottito',
+      origin: 'Catalogo IKEA · Camera',
+      meta: 'TESSUTO: IMBOTTITO',
+      fact: 'Suona come un disco sludge-doom svedese, invece è una struttura letto imbottita in tessuto.',
+      nanowar: true,
+      nanowarQuip: 'SLATTUM, ora pro nobis! Quanti in sala hanno tradito il vangelo IKEA dei Nanowar of Steel?'
+    },
 
-    /* ===================== IKEA — DIFFICILE (15) ===================== */
+    /* ===================== IKEA — DIFFICILE (17) ===================== */
     {
       name: 'VITTSJÖ',
       type: 'ikea',
@@ -164,7 +191,33 @@ window.IODM_DATA = {
       label: 'Scaffale e tavolo porta-laptop',
       origin: 'Catalogo IKEA · Soggiorno',
       meta: 'VETRO: TEMPERATO',
-      fact: 'Uno dei grandi classici del quiz originale: sembra un culto occulto, è acciaio nero e vetro.'
+      fact: 'Uno dei grandi classici del quiz originale: sembra un culto occulto, è acciaio nero e vetro.',
+      nanowar: true,
+      nanowarQuip: 'VITTSJÖ EVERYBODY! Se avete alzato la mano su Death Metal, Odino e i Nanowar vi mandano a montare scaffali al buio!'
+    },
+    {
+      name: 'BEDDINGE',
+      type: 'ikea',
+      difficulty: 'hard',
+      icon: 'sofa',
+      label: 'Divano letto a ribalta',
+      origin: 'Catalogo IKEA · Soggiorno (storico)',
+      meta: 'CLICK-CLACK SVEDESE',
+      fact: 'Celebre divano letto 3 posti di IKEA: uscito di catalogo ma ancora vivo nei soggiorni (e nelle preghiere metal).',
+      nanowar: true,
+      nanowarQuip: '«For the BEDDINGE!» — Presente fin dal ritornello di Valhalleluja: eravate davvero attenti mentre cantavano i Nanowar?!'
+    },
+    {
+      name: 'KNOPPARP',
+      type: 'ikea',
+      difficulty: 'hard',
+      icon: 'sofa',
+      label: 'Divanetto compatto a 2 posti',
+      origin: 'Catalogo IKEA · Soggiorno',
+      meta: 'PICCOLO E INDISTRUTTIBILE',
+      fact: 'Nome che sembra uscire da una demo grindcore norvegese, in realtà è un divanetto leggero col telaio in acciaio.',
+      nanowar: true,
+      nanowarQuip: 'KNOPPARP, ora pro nobis! Dai su: «un piccolo divano con un grande cuore» — i Nanowar vi avevano pure dato l’indizio!'
     },
     {
       name: 'MÖRBYLÅNGA',
@@ -307,47 +360,7 @@ window.IODM_DATA = {
       fact: 'Attenzione: è un tavolino dove infilare plaid e cuscini. Non confonderlo con certi norvegesi.'
     },
 
-    /* ===================== METAL — CLASSICA (15) ===================== */
-    {
-      name: 'BURZUM',
-      type: 'metal',
-      difficulty: 'classic',
-      icon: 'skull',
-      label: 'Black Metal / Dark Ambient',
-      origin: 'Norvegia · 1991',
-      meta: 'ESTREMISMO: MASSIMO',
-      fact: 'Progetto solista norvegese simbolo della seconda ondata black metal anni ’90. Zero mobili montabili.'
-    },
-    {
-      name: 'GORGOROTH',
-      type: 'metal',
-      difficulty: 'classic',
-      icon: 'horns',
-      label: 'Black Metal',
-      origin: 'Norvegia · 1992',
-      meta: 'SCENA: BERGEN',
-      fact: 'Nome preso dalla terra di Mordor in Tolkien: decisamente non un armadio angolare per il bagno.'
-    },
-    {
-      name: 'WATAIN',
-      type: 'metal',
-      difficulty: 'classic',
-      icon: 'skull',
-      label: 'Black Metal',
-      origin: 'Svezia · 1998',
-      meta: 'SCENA: UPPSALA',
-      fact: 'Sono svedesi sul serio, ma nei loro negozi non vendono polpette né lampade da comodino.'
-    },
-    {
-      name: 'MARDUK',
-      type: 'metal',
-      difficulty: 'classic',
-      icon: 'lightning',
-      label: 'Black Metal',
-      origin: 'Svezia · 1990',
-      meta: 'SCENA: NORRKÖPING',
-      fact: 'Una delle band black metal svedesi più feroci e veloci. Chiamata come un’antica divinità babilonese.'
-    },
+    /* ===================== METAL — CLASSICA (17: strani e poco noti!) ===================== */
     {
       name: 'TAAKE',
       type: 'metal',
@@ -359,46 +372,6 @@ window.IODM_DATA = {
       fact: 'Sembra una ciotola in ceramica minimalista, è puro black metal norvegese nato col nome Thule.'
     },
     {
-      name: 'ULVER',
-      type: 'metal',
-      difficulty: 'classic',
-      icon: 'vinyl',
-      label: 'Black Metal / Experimental',
-      origin: 'Norvegia · 1993',
-      meta: 'Significa "lupi"',
-      fact: 'Partiti dal black/folk metal crudo negli anni ’90, poi virati verso elettronica e sperimentazione.'
-    },
-    {
-      name: 'OPETH',
-      type: 'metal',
-      difficulty: 'classic',
-      icon: 'vinyl',
-      label: 'Progressive Death Metal',
-      origin: 'Svezia · 1990',
-      meta: 'SCENA: STOCCOLMA',
-      fact: 'Maestri svedesi dei brani lunghissimi che passano dal growl brutale agli arpeggi acustici.'
-    },
-    {
-      name: 'KATATONIA',
-      type: 'metal',
-      difficulty: 'classic',
-      icon: 'skull',
-      label: 'Death-Doom / Gothic / Prog',
-      origin: 'Svezia · 1991',
-      meta: 'SCENA: STOCCOLMA',
-      fact: 'Nati come doom-death metal malinconico, poi divenuti leggende del gothic e progressive rock/metal.'
-    },
-    {
-      name: 'ENSLAVED',
-      type: 'metal',
-      difficulty: 'classic',
-      icon: 'axe',
-      label: 'Viking / Progressive Black',
-      origin: 'Norvegia · 1991',
-      meta: 'SCENA: BERGEN',
-      fact: 'Oltre trent’anni di metal norreno tra riff gelidi e complessità progressive.'
-    },
-    {
       name: 'BORKNAGAR',
       type: 'metal',
       difficulty: 'classic',
@@ -406,60 +379,160 @@ window.IODM_DATA = {
       label: 'Progressive Black / Folk',
       origin: 'Norvegia · 1995',
       meta: 'SCENA: BERGEN',
-      fact: 'Perfetto come nome di una cassettiera gigante da salotto. In realtà è un supergruppo black/folk.'
+      fact: 'Perfetto come nome di una cassettiera gigante da salotto. In realtà è una storica band black/folk.'
     },
     {
-      name: 'INSOMNIUM',
+      name: 'KAMPFAR',
       type: 'metal',
       difficulty: 'classic',
-      icon: 'vinyl',
-      label: 'Melodic Death Metal',
-      origin: 'Finlandia · 1997',
-      meta: 'SCENA: JOENSUU',
-      fact: 'Sembra il nome di un materasso ortopedico, ma è melodic death metal finlandese intriso di malinconia.'
+      icon: 'axe',
+      label: 'Black / Viking / Folk',
+      origin: 'Norvegia · 1994',
+      meta: 'SCENA: FREDRIKSTAD',
+      fact: 'Nessuna mensola da cucina: è un grido norreno che ha fatto la storia del pagan/black metal.'
     },
     {
-      name: 'AMORPHIS',
+      name: 'WINDIR',
       type: 'metal',
       difficulty: 'classic',
-      icon: 'lightning',
-      label: 'Melodic Death / Folk / Prog',
-      origin: 'Finlandia · 1990',
-      meta: 'ISPIRAZIONE: KALEVALA',
-      fact: 'Storica band finlandese che fonde death metal, melodie folk e testi legati all’epica nordica.'
+      icon: 'axe',
+      label: 'Viking / Folk Black Metal',
+      origin: 'Norvegia · 1994',
+      meta: 'STILE: SOGNAMETAL',
+      fact: 'Potrebbe stare tra i ventilatori o le tende oscuranti. È una leggenda cult del viking black metal norvegese.'
     },
     {
-      name: 'VADER',
+      name: 'THYRFING',
       type: 'metal',
       difficulty: 'classic',
-      icon: 'lightning',
-      label: 'Death / Thrash Metal',
-      origin: 'Polonia · 1983',
-      meta: 'SCENA: OLSZTYN',
-      fact: 'Istituzione del death metal polacco fin dal 1983. Nessun legame ufficiale con i mobili del salotto.'
+      icon: 'axe',
+      label: 'Viking / Folk / Black Metal',
+      origin: 'Svezia · 1995',
+      meta: 'SPADA MITOLOGICA',
+      fact: 'Prende il nome da una spada della mitologia norrena, ma ha la faccia di una lampada da terra svedese.'
     },
     {
-      name: 'MORGOTH',
+      name: 'NAGLFAR',
+      type: 'metal',
+      difficulty: 'classic',
+      icon: 'axe',
+      label: 'Melodic Black Metal',
+      origin: 'Svezia · 1992',
+      meta: 'SCENA: UMEÅ',
+      fact: 'Una nave fatta di unghie nella mitologia nordica, e una band melodic black metal svedese — zero divani.'
+    },
+    {
+      name: 'SETHERIAL',
+      type: 'metal',
+      difficulty: 'classic',
+      icon: 'horns',
+      label: 'Black Metal',
+      origin: 'Svezia · 1993',
+      meta: 'SCENA: SUNDSVALL',
+      fact: 'Sembra una tenda oscurante in lino grigio chiaro: invece è black metal svedese furioso.'
+    },
+    {
+      name: 'MÅNEGARM',
+      type: 'metal',
+      difficulty: 'classic',
+      icon: 'axe',
+      label: 'Viking / Folk / Black',
+      origin: 'Svezia · 1995',
+      meta: 'LA Å TRAPPOLA PERFETTA',
+      fact: 'Usano la Å svedese proprio come i carrelli IKEA, ma cantano di lupi della mitologia norrena.'
+    },
+    {
+      name: 'KAAMOS',
       type: 'metal',
       difficulty: 'classic',
       icon: 'skull',
       label: 'Death Metal',
-      origin: 'Germania · 1987',
-      meta: 'SCENA: MESCHEDE',
-      fact: 'Pionieri del death metal tedesco nati negli anni ’80 (con radici dal 1985), nome tratto da Tolkien.'
+      origin: 'Svezia · 1998',
+      meta: 'SCENA: STOCCOLMA',
+      fact: 'Nome finlandese per la notte polare: faccia da scrivania modulare, cuore da old-school death metal.'
     },
     {
-      name: 'ASPHYX',
+      name: 'AJATTARA',
+      type: 'metal',
+      difficulty: 'classic',
+      icon: 'horns',
+      label: 'Black / Dark Metal',
+      origin: 'Finlandia · 1996',
+      meta: 'SPIRITO DEI BOSCHI',
+      fact: 'Così morbido a leggersi da sembrare una sedia ergonomica da ufficio: è black/dark metal finlandese.'
+    },
+    {
+      name: 'SARGEIST',
       type: 'metal',
       difficulty: 'classic',
       icon: 'skull',
-      label: 'Death / Doom Metal',
-      origin: 'Paesi Bassi · 1987',
-      meta: 'SCENA: OLDENZAAL',
-      fact: 'Chitarre pesanti come un armadio PAX pieno di mattoni: death-doom olandese della vecchia scuola.'
+      label: 'Black Metal',
+      origin: 'Finlandia · 1999',
+      meta: 'SCENA: LAPPEENRANTA',
+      fact: 'Sembra uno scaffale industriale stretto in ferro nero, invece è raw black metal finlandese.'
+    },
+    {
+      name: 'SKÁLMÖLD',
+      type: 'metal',
+      difficulty: 'classic',
+      icon: 'axe',
+      label: 'Viking / Folk Metal',
+      origin: 'Islanda · 2009',
+      meta: 'SCENA: REYKJAVÍK',
+      fact: 'Accenti e dieresi islandesi per confondere tutta la sala: viking/folk metal epico con tre chitarre.'
+    },
+    {
+      name: 'ABSU',
+      type: 'metal',
+      difficulty: 'classic',
+      icon: 'lightning',
+      label: 'Black / Thrash Metal',
+      origin: 'Stati Uniti · 1989 (Absu dal 1991)',
+      meta: 'SCENA: TEXAS',
+      fact: 'Un pezzo storico di ikeaordeath.com: non è svedese né un pouf, è occult black/thrash texano.'
+    },
+    {
+      name: 'AKERCOCKE',
+      type: 'metal',
+      difficulty: 'classic',
+      icon: 'horns',
+      label: 'Blackened Death / Prog',
+      origin: 'Regno Unito · 1997',
+      meta: 'SCENA: LONDRA',
+      fact: 'Saliti sul palco in giacca e cravatta per suonare blackened death metal progressive: classe e caos.'
+    },
+    {
+      name: 'SVARTSOT',
+      type: 'metal',
+      difficulty: 'classic',
+      icon: 'axe',
+      label: 'Folk / Melodic Death Metal',
+      origin: 'Danimarca · 2005',
+      meta: 'SCENA: RANDERS',
+      fact: 'Suona come un set di coltelli da cucina danesi, ma è folk/melodic death metal con cornamuse e growl.'
+    },
+    {
+      name: 'KOLDBRANN',
+      type: 'metal',
+      difficulty: 'classic',
+      icon: 'horns',
+      label: 'Black Metal',
+      origin: 'Norvegia · 2001',
+      meta: 'SCENA: DRAMMEN',
+      fact: 'Nome che starebbe benissimo su una stufa nordica o un bollitore nero opaco. È puro black metal norvegese.'
+    },
+    {
+      name: 'MORK',
+      type: 'metal',
+      difficulty: 'classic',
+      icon: 'skull',
+      label: 'Black Metal',
+      origin: 'Norvegia · 2004',
+      meta: 'SCENA: HALDEN',
+      fact: 'Quattro lettere innocentissime da comodino minimal in betulla: progetto black metal norvegese gelidissimo.'
     },
 
-    /* ===================== METAL — DIFFICILE (15) ===================== */
+    /* ===================== METAL — DIFFICILE (17: trappole assolute!) ===================== */
     {
       name: 'KVIST',
       type: 'metal',
@@ -531,66 +604,6 @@ window.IODM_DATA = {
       fact: 'One-man band danese famosa nel quiz originale: zero lampade da parete, solo oscurità e riverberi.'
     },
     {
-      name: 'ABSU',
-      type: 'metal',
-      difficulty: 'hard',
-      icon: 'lightning',
-      label: 'Black / Thrash Metal',
-      origin: 'Stati Uniti · 1989 (Absu dal 1991)',
-      meta: 'SCENA: TEXAS',
-      fact: 'Un altro pezzo storico di ikeaordeath.com: non è svedese né un pouf, è occult black/thrash texano.'
-    },
-    {
-      name: 'AKERCOCKE',
-      type: 'metal',
-      difficulty: 'hard',
-      icon: 'horns',
-      label: 'Blackened Death / Prog',
-      origin: 'Regno Unito · 1997',
-      meta: 'SCENA: LONDRA',
-      fact: 'Saliti sul palco in giacca e cravatta per suonare blackened death metal progressive: classe e caos.'
-    },
-    {
-      name: 'WINDIR',
-      type: 'metal',
-      difficulty: 'hard',
-      icon: 'axe',
-      label: 'Viking / Folk Black Metal',
-      origin: 'Norvegia · 1994',
-      meta: 'STILE: SOGNAMETAL',
-      fact: 'Potrebbe stare tra i ventilatori o le tende oscuranti. È una leggenda del viking black metal norvegese.'
-    },
-    {
-      name: 'KAMPFAR',
-      type: 'metal',
-      difficulty: 'hard',
-      icon: 'axe',
-      label: 'Black / Viking / Folk',
-      origin: 'Norvegia · 1994',
-      meta: 'SCENA: FREDRIKSTAD',
-      fact: 'Nessuna mensola da cucina: è un grido norreno che ha fatto la storia del pagan/black metal.'
-    },
-    {
-      name: 'MÅNEGARM',
-      type: 'metal',
-      difficulty: 'hard',
-      icon: 'axe',
-      label: 'Viking / Folk / Black',
-      origin: 'Svezia · 1995',
-      meta: 'LA Å TRAPPOLA PERFETTA',
-      fact: 'Usano la Å svedese proprio come i carrelli IKEA, ma cantano di lupi della mitologia norrena.'
-    },
-    {
-      name: 'SKÁLMÖLD',
-      type: 'metal',
-      difficulty: 'hard',
-      icon: 'axe',
-      label: 'Viking / Folk Metal',
-      origin: 'Islanda · 2009',
-      meta: 'SCENA: REYKJAVÍK',
-      fact: 'Accenti e dieresi islandesi per confondere tutta la sala: viking/folk metal epico con tre chitarre.'
-    },
-    {
       name: 'BÖLZER',
       type: 'metal',
       difficulty: 'hard',
@@ -609,6 +622,86 @@ window.IODM_DATA = {
       origin: 'Svezia · 1996',
       meta: 'SCENA: NORRKÖPING',
       fact: 'Faccia da piumino anallergico o da armadietto per le scarpe, è invece black metal svedese ortodosso.'
+    },
+    {
+      name: 'VANMAKT',
+      type: 'metal',
+      difficulty: 'hard',
+      icon: 'lightning',
+      label: 'Black Metal',
+      origin: 'Svezia · 2006',
+      meta: 'SCENA: HUSKVARNA',
+      fact: 'Potrebbe benissimo essere un set di scatole impilabili nere opache. È black metal svedese.'
+    },
+    {
+      name: 'VEMOD',
+      type: 'metal',
+      difficulty: 'hard',
+      icon: 'vinyl',
+      label: 'Atmospheric Black Metal',
+      origin: 'Norvegia · 2000',
+      meta: 'SCENA: NAMSOS',
+      fact: 'Cinque lettere eleganti da plafoniera da ingresso: invece è atmospheric black metal etereo norvegese.'
+    },
+    {
+      name: 'GRIFT',
+      type: 'metal',
+      difficulty: 'hard',
+      icon: 'axe',
+      label: 'Atmospheric Black / Neofolk',
+      origin: 'Svezia · 2011',
+      meta: 'SCENA: VÄSTERGÖTLAND',
+      fact: 'Sembra uno sgabello da bar o un cestino in metallo: è un progetto solista atmospheric black/neofolk svedese.'
+    },
+    {
+      name: 'NIDINGR',
+      type: 'metal',
+      difficulty: 'hard',
+      icon: 'lightning',
+      label: 'Black / Blackened Death',
+      origin: 'Norvegia · 1992 (Nidingr dal 1996)',
+      meta: 'SCENA: OSLO',
+      fact: 'Zero vocali finali, aria da portasalviette minimal: band estrema norvegese nata nei primi anni ’90.'
+    },
+    {
+      name: 'DØDSENGEL',
+      type: 'metal',
+      difficulty: 'hard',
+      icon: 'horns',
+      label: 'Occult Black Metal',
+      origin: 'Norvegia · 2009',
+      meta: 'SCENA: TRONDHEIM',
+      fact: 'La Ø tagliata confonde chiunque: suona come un lampadario a sospensione, è black metal occulto norvegese.'
+    },
+    {
+      name: 'DØDHEIMSGARD',
+      type: 'metal',
+      difficulty: 'hard',
+      icon: 'vinyl',
+      label: 'Avant-Garde / Industrial Black',
+      origin: 'Norvegia · 1994',
+      meta: 'NOTI ANCHE COME DHG',
+      fact: 'Nome così lungo e nordico da sembrare un armadio angolare a 6 ante. È black metal avant-garde norvegese.'
+    },
+    {
+      name: 'MISÞYRMING',
+      type: 'metal',
+      difficulty: 'hard',
+      icon: 'horns',
+      label: 'Black Metal',
+      origin: 'Islanda · 2013',
+      meta: 'LA LETTERA Þ ISLANDESE',
+      fact: 'Se qualcuno in sala riesce a pronunciarlo, vince un premio extra: black metal islandese spietato.'
+    },
+    {
+      name: 'SINMARA',
+      type: 'metal',
+      difficulty: 'hard',
+      icon: 'vinyl',
+      label: 'Black Metal',
+      origin: 'Islanda · 2013 (Chao dal 2008)',
+      meta: 'SCENA: REYKJAVÍK',
+      fact: 'Faccia da specchio ovale rétro da bagno, invece è puro black metal islandese nato dalle ceneri dei Chao.'
     }
   ],
 

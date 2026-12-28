@@ -17,11 +17,11 @@ Scarica i file del repository e apri direttamente [`index.html`](./index.html) c
 - Audio **reale** in MP3 con licenza Creative Commons salvato localmente in `audio/` (zero dipendenze esterne, zero 8-bit!):
   - **Sottofondo Café/Showroom**: *BossaBossa* (piano, basso, batteria, chitarra) — si abbassa dolcemente sul jingle IKEA e si taglia di netto sulle rivelazioni Death Metal
   - **Reveal Death Metal e intrusioni casuali ogni 45–120 secondi**: 11 spezzoni veri ad alta energia estratti da brani death/thrash reali (testabili subito col tasto `J`)
-- Database verificato con **30 prodotti IKEA reali** e **30 band Death/Black/Extreme Metal reali** (divisi in livello *Classica* e *Difficile*)
+- Database verificato con **34 prodotti IKEA reali** (inclusi tutti i mobili citati in *Valhalleluja* dei **Nanowar of Steel**: `BEDDINGE`, `KIVIK`, `VITTSJÖ`, `KNOPPARP`, `BESTÅ`, `SLATTUM`, con easter egg dedicato nella scheda di rivelazione!) e **34 band Death/Black/Extreme Metal reali**, scelte tra nomi poco noti e bizzarri (senza band troppo famose o inglesismi come *Enslaved*)
 
 ## Modalità "Alzata di mano"
 
-1. Scegli numero di parole (`10`, `16`, `20`, `30`, `60`), difficoltà (`Mista`, `Classica`, `Difficile`), modalità (`Alzata di mano` o `Quiz rapido`) e stile tipografico (`Pulito` o `Brutal SVG` per rendere tutte le parole altrettanto minacciose).
+1. Scegli numero di parole (`10`, `16`, `20`, `30`, `68`), difficoltà (`Mista`, `Classica`, `Difficile`), modalità (`Alzata di mano` o `Quiz rapido`) e stile tipografico (`Pulito` o `Brutal SVG` per rendere tutte le parole altrettanto minacciose).
 2. Proietta la parola e chiedi al pubblico di alzare la mano.
 3. Puoi:
    - Cliccare **IKEA** / **DEATH METAL** (o premere `←` / `→`) in base alla maggioranza della sala;

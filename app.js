@@ -90,6 +90,8 @@
     revealWord: document.getElementById('reveal-word'),
     revealLabel: document.getElementById('reveal-label'),
     revealFact: document.getElementById('reveal-fact'),
+    revealNanowar: document.getElementById('reveal-nanowar'),
+    revealNanowarText: document.getElementById('reveal-nanowar-text'),
     revealMeta: document.getElementById('reveal-meta'),
     revealTallySummary: document.getElementById('reveal-tally-summary'),
     revealFooterLeft: document.getElementById('reveal-footer-left'),
@@ -143,7 +145,7 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return;
       const saved = JSON.parse(raw);
-      if ([10, 16, 20, 30, 60].includes(saved.count)) state.prefs.count = saved.count;
+      if ([10, 16, 20, 30, 68].includes(saved.count)) state.prefs.count = saved.count;
       if (['mixed', 'classic', 'hard'].includes(saved.difficulty)) state.prefs.difficulty = saved.difficulty;
       if (['hands', 'solo'].includes(saved.mode)) state.prefs.mode = saved.mode;
       if (typeof saved.brutalFont === 'boolean') state.prefs.brutalFont = saved.brutalFont;
@@ -207,8 +209,8 @@
       const current = String(state.prefs[opt]);
       btn.classList.toggle('is-selected', current === val);
     });
-    // Se si sceglie Classic o Hard il pool ha 30 voci: limita visivamente i bottoni
-    const maxForDiff = state.prefs.difficulty === 'mixed' ? 60 : 30;
+    // Se si sceglie Classic o Hard il pool ha 34 voci: limita visivamente i bottoni
+    const maxForDiff = state.prefs.difficulty === 'mixed' ? 68 : 34;
     document.querySelectorAll('.chip[data-option="count"]').forEach((btn) => {
       const n = Number(btn.getAttribute('data-value'));
       btn.disabled = n > maxForDiff;
@@ -494,6 +496,13 @@
     els.revealWord.textContent = entry.name;
     els.revealLabel.textContent = entry.label;
     els.revealFact.textContent = entry.fact;
+    if (entry.nanowar && entry.nanowarQuip) {
+      els.revealNanowar.classList.remove('is-hidden');
+      els.revealNanowarText.textContent = entry.nanowarQuip;
+    } else {
+      els.revealNanowar.classList.add('is-hidden');
+      els.revealNanowarText.textContent = '';
+    }
     els.revealMeta.textContent = entry.meta;
     els.revealFooterLeft.textContent = isIkea
       ? 'REPARTO ARREDO SVEDESE · MONTAGGIO CON BRUGOLA'
@@ -713,7 +722,7 @@
       if (opt === 'count') state.prefs.count = Number(val);
       else if (opt === 'brutalFont') state.prefs.brutalFont = val === 'true';
       else state.prefs[opt] = val;
-      const maxForDiff = state.prefs.difficulty === 'mixed' ? 60 : 30;
+      const maxForDiff = state.prefs.difficulty === 'mixed' ? 68 : 34;
       if (state.prefs.count > maxForDiff) state.prefs.count = maxForDiff;
       savePrefs();
       syncIntroChips();

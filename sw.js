@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ikea-or-death-v6';
+const CACHE_NAME = 'ikea-or-death-v7';
 const CORE_ASSETS = [
   './',
   './index.html',
