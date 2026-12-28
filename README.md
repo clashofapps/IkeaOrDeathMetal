@@ -14,7 +14,9 @@ Scarica i file del repository e apri direttamente [`index.html`](./index.html) c
 
 - Zero font esterni o CDN
 - Zero immagini esterne (solo SVG inline)
-- Effetti sonori e **IKEA Relaxing Café Jazz** sintetizzati al volo via **Web Audio API** (smooth jazz 82 BPM in 16 battute con pianoforte morbido, contrabbasso walking, spazzole, riverbero sala caldo, lieve ambience da caffetteria e tintinnii lontani di tazzina; **intrusioni casuali di death/thrash metal ogni 45–120 secondi** per 2–3s — blast beat, assoli shred con dive-bomb e ruggito gutturale sintetizzato — con taglio netto e ritorno impassibile al caffè jazz; jingle svedese sul reveal IKEA, taglio netto + power chord sul reveal Metal)
+- Audio **reale** in MP3 con licenza Creative Commons salvato localmente in `audio/` (zero dipendenze esterne, zero 8-bit!):
+  - **Sottofondo Café/Showroom**: *BossaBossa* (piano, basso, batteria, chitarra) — si abbassa dolcemente sul jingle IKEA e si taglia di netto sulle rivelazioni Death Metal
+  - **Reveal Death Metal e intrusioni casuali ogni 45–120 secondi**: 11 spezzoni veri ad alta energia estratti da brani death/thrash reali (testabili subito col tasto `J`)
 - Database verificato con **30 prodotti IKEA reali** e **30 band Death/Black/Extreme Metal reali** (divisi in livello *Classica* e *Difficile*)
 
 ## Modalità "Alzata di mano"
@@ -44,3 +46,11 @@ Scarica i file del repository e apri direttamente [`index.html`](./index.html) c
 | `S` | Audio generale ON / OFF |
 | `F` | Schermo intero |
 | `?` | Apri la legenda scorciatoie |
+
+## Crediti audio (Creative Commons)
+
+Tutti i file MP3 sono inclusi localmente in `audio/` con licenze che consentono la ridistribuzione con attribuzione:
+
+- **`audio/cafe-jazz.mp3`** — *"BossaBossa"*, Kevin MacLeod (`incompetech.com`). Licenza [Creative Commons: By Attribution 4.0](https://creativecommons.org/licenses/by/4.0/).
+- **`audio/metal-demolition.mp3`** — *"Demolition of Metal and Stone"* (Axhom), David Fau Casquel (`archive.org/details/FreeMetalSongs`). Licenza [Creative Commons: By Attribution 3.0](https://creativecommons.org/licenses/by/3.0/).
+- **`audio/metal-styles.mp3`** — *"Mixed Metal Styles"*, David Fau Casquel (`archive.org/details/FreeMetalSongs`). Licenza [Creative Commons: By Attribution 3.0](https://creativecommons.org/licenses/by/3.0/).
