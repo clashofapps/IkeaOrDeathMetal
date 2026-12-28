@@ -853,6 +853,12 @@
       return;
     }
 
+    if (key === 'j') {
+      e.preventDefault();
+      SOUND.triggerMetalIntrusion();
+      return;
+    }
+
     if (key === 'g') {
       e.preventDefault();
       toggleFont();
@@ -897,6 +903,18 @@
         gradeCurrent('wrong');
       }
     }
+  });
+
+  /* Effetto sorpresa visivo quando irrompe il Death/Thrash a caso nel Café Jazz */
+  SOUND.setIntrusionCallback(() => {
+    if (els.body.classList.contains('intrusion-hit')) return;
+    els.revealFlash.className = 'reveal-flash';
+    void els.revealFlash.offsetWidth;
+    els.revealFlash.classList.add('flash-metal');
+    els.body.classList.add('intrusion-hit', 'shake-metal');
+    setTimeout(() => {
+      els.body.classList.remove('intrusion-hit', 'shake-metal');
+    }, 380);
   });
 
   /* Avvia la muzak da showroom alla prima interazione utente (policy autoplay browser) */

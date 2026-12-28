@@ -82,6 +82,15 @@
       this.nextNoteTime = 0;
       this.musicDuckTimeout = null;
       this.musicMode = 'on'; // 'on' | 'duck' | 'muted' | 'cut'
+
+      // Intrusioni random Death/Thrash Metal (45s–120s)
+      this.intrusionTimer = null;
+      this.intrusionEndTimeout = null;
+      this.intrusionClinkTimeout = null;
+      this.intrusionActive = false;
+      this.lastIntrusionIdx = -1;
+      this.intrusionBus = null;
+      this.onIntrusion = null;
     }
 
     ensure() {
@@ -127,6 +136,11 @@
       this.convolver.connect(this.musicBus);
 
       this.musicBus.connect(ctx.destination);
+
+      // Bus separato per le intrusioni random Death/Thrash (così si silenziano all'istante su mute)
+      this.intrusionBus = ctx.createGain();
+      this.intrusionBus.gain.value = 0.88;
+      this.intrusionBus.connect(ctx.destination);
     }
 
     createRoomImpulse(ctx, seconds, decay) {
@@ -150,9 +164,11 @@
     setEnabled(flag) {
       this.enabled = Boolean(flag);
       if (!this.enabled) {
+        this.cancelIntrusion(false);
         this.applyMusicTarget(0.0001, 0.08);
       } else if (this.musicEnabled && this.musicRunning) {
         this.applyCurrentMusicMode();
+        this.scheduleNextIntrusion();
       }
     }
 
@@ -300,6 +316,7 @@
       this.nextNoteTime = ctx.currentTime + 0.06;
       this.startCafeAmbience(ctx);
       this.applyCurrentMusicMode();
+      this.scheduleNextIntrusion();
 
       const eighthSec = 60 / 82 / 2; // 82 BPM: tempo caldo e rilassato da coffee shop jazz
       const lookaheadSec = 0.22;
@@ -326,13 +343,419 @@
         this.musicScheduler = null;
       }
       this.stopCafeAmbience();
+      this.cancelIntrusion(false);
       this.musicRunning = false;
       this.musicMode = 'muted';
       this.applyMusicTarget(0.0001, 0.08);
     }
 
+    /* ===================== INTRUSIONI RANDOM DEATH/THRASH METAL ===================== */
+    setIntrusionCallback(fn) {
+      this.onIntrusion = typeof fn === 'function' ? fn : null;
+    }
+
+    scheduleNextIntrusion() {
+      if (this.intrusionTimer) clearTimeout(this.intrusionTimer);
+      if (!this.musicRunning || !this.enabled || !this.musicEnabled) return;
+      // Casuale tra 45s e 120s
+      const delayMs = 45000 + Math.floor(Math.random() * 75001);
+      this.intrusionTimer = setTimeout(() => {
+        this.intrusionTimer = null;
+        if (!this.musicRunning || !this.enabled || !this.musicEnabled) return;
+        // Scatta solo quando la caffetteria è in modalità normale 'on' (mai durante un reveal!)
+        if (this.musicMode === 'on' && !this.intrusionActive) {
+          this.triggerMetalIntrusion();
+        } else {
+          this.scheduleNextIntrusion();
+        }
+      }, delayMs);
+    }
+
+    cancelIntrusion(resumeMusic) {
+      if (this.intrusionTimer) {
+        clearTimeout(this.intrusionTimer);
+        this.intrusionTimer = null;
+      }
+      if (this.intrusionEndTimeout) {
+        clearTimeout(this.intrusionEndTimeout);
+        this.intrusionEndTimeout = null;
+      }
+      if (this.intrusionClinkTimeout) {
+        clearTimeout(this.intrusionClinkTimeout);
+        this.intrusionClinkTimeout = null;
+      }
+      if (this.intrusionActive && this.ctx && this.intrusionBus) {
+        const now = this.ctx.currentTime;
+        this.intrusionBus.gain.cancelScheduledValues(now);
+        this.intrusionBus.gain.setTargetAtTime(0.0001, now, 0.02);
+      }
+      this.intrusionActive = false;
+      if (resumeMusic && this.musicRunning && this.enabled && this.musicEnabled) {
+        this.musicMode = 'on';
+        this.applyCurrentMusicMode();
+        this.scheduleNextIntrusion();
+      }
+    }
+
+    triggerMetalIntrusion(forcedIdx) {
+      if (!this.enabled) return null;
+      const ctx = this.ensure();
+      if (!ctx || !this.intrusionBus) return null;
+      if (this.intrusionTimer) {
+        clearTimeout(this.intrusionTimer);
+        this.intrusionTimer = null;
+      }
+      if (this.intrusionEndTimeout) {
+        clearTimeout(this.intrusionEndTimeout);
+        this.intrusionEndTimeout = null;
+      }
+      if (this.intrusionClinkTimeout) {
+        clearTimeout(this.intrusionClinkTimeout);
+        this.intrusionClinkTimeout = null;
+      }
+
+      // Sceglie una delle 4 esplosioni evitando di ripetere sempre la stessa
+      let idx;
+      if (typeof forcedIdx === 'number' && forcedIdx >= 0 && forcedIdx < 4) {
+        idx = forcedIdx;
+      } else {
+        idx = Math.floor(Math.random() * 4);
+        if (idx === this.lastIntrusionIdx) idx = (idx + 1) % 4;
+      }
+      this.lastIntrusionIdx = idx;
+
+      const wasRunning = this.musicRunning && this.musicMode === 'on';
+      this.intrusionActive = true;
+
+      // Taglio secco istantaneo del caffè jazz + ambience
+      if (this.musicRunning) {
+        this.musicMode = 'cut';
+        this.applyCurrentMusicMode();
+      }
+
+      const now = ctx.currentTime + 0.02;
+      this.intrusionBus.gain.cancelScheduledValues(ctx.currentTime);
+      this.intrusionBus.gain.setValueAtTime(0.88, ctx.currentTime);
+
+      const durationSec = idx === 0
+        ? this.playBlastChugStinger(ctx, now)
+        : idx === 1
+          ? this.playShredSoloStinger(ctx, now)
+          : idx === 2
+            ? this.playBarbaricGrowlStinger(ctx, now)
+            : this.playThrashChaosStinger(ctx, now);
+
+      const names = ['blast-chug', 'shred-solo', 'barbaric-growl', 'thrash-chaos'];
+      if (this.onIntrusion) {
+        try { this.onIntrusion(names[idx], durationSec); } catch (_) {}
+      }
+
+      // Breve silenzio drammatico, poi il caffè jazz torna candidamente come se nulla fosse!
+      this.intrusionEndTimeout = setTimeout(() => {
+        this.intrusionEndTimeout = null;
+        this.intrusionActive = false;
+        if (wasRunning && this.musicRunning && this.enabled && this.musicEnabled && this.musicMode === 'cut') {
+          this.musicMode = 'on';
+          this.applyCurrentMusicMode();
+          // Tazzina in porcellana sfacciata subito dopo la sfuriata death metal!
+          this.intrusionClinkTimeout = setTimeout(() => {
+            this.intrusionClinkTimeout = null;
+            if (this.musicRunning && this.musicMode === 'on' && this.ctx) {
+              this.playCupClink(this.ctx.currentTime + 0.03);
+            }
+          }, 420);
+        }
+        this.scheduleNextIntrusion();
+      }, Math.round((durationSec + 0.16) * 1000));
+
+      return names[idx];
+    }
+
+    createMetalGuitarChain(ctx, dest, gainVal) {
+      const shaper = ctx.createWaveShaper();
+      shaper.curve = this.makeDistortionCurve(135);
+      shaper.oversample = '2x';
+
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = 110;
+
+      // Cabinet mid-scoop aggressivo da thrash/death metal
+      const scoop = ctx.createBiquadFilter();
+      scoop.type = 'peaking';
+      scoop.frequency.value = 720;
+      scoop.Q.value = 1.2;
+      scoop.gain.value = -7.5;
+
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 3400;
+
+      const out = ctx.createGain();
+      out.gain.value = gainVal;
+
+      shaper.connect(hp);
+      hp.connect(scoop);
+      scoop.connect(lp);
+      lp.connect(out);
+      out.connect(dest);
+      return shaper;
+    }
+
+    playMetalKick(ctx, dest, t, vel) {
+      const osc = ctx.createOscillator();
+      const click = ctx.createOscillator();
+      const g = ctx.createGain();
+      const cg = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(160, t);
+      osc.frequency.exponentialRampToValueAtTime(42, t + 0.09);
+      g.gain.setValueAtTime(vel, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
+      click.type = 'triangle';
+      click.frequency.setValueAtTime(1900, t);
+      click.frequency.exponentialRampToValueAtTime(380, t + 0.02);
+      cg.gain.setValueAtTime(vel * 0.25, t);
+      cg.gain.exponentialRampToValueAtTime(0.001, t + 0.025);
+      osc.connect(g);
+      click.connect(cg);
+      g.connect(dest);
+      cg.connect(dest);
+      osc.start(t);
+      click.start(t);
+      osc.stop(t + 0.12);
+      click.stop(t + 0.03);
+    }
+
+    playMetalSnare(ctx, dest, t, vel) {
+      const noise = ctx.createBufferSource();
+      noise.buffer = this.getNoiseBuffer(ctx);
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(2100, t);
+      bp.Q.setValueAtTime(0.7, t);
+      const ng = ctx.createGain();
+      ng.gain.setValueAtTime(vel, t);
+      ng.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+      noise.connect(bp);
+      bp.connect(ng);
+      ng.connect(dest);
+
+      const body = ctx.createOscillator();
+      const bg = ctx.createGain();
+      body.type = 'triangle';
+      body.frequency.setValueAtTime(210, t);
+      body.frequency.exponentialRampToValueAtTime(115, t + 0.06);
+      bg.gain.setValueAtTime(vel * 0.7, t);
+      bg.gain.exponentialRampToValueAtTime(0.001, t + 0.075);
+      body.connect(bg);
+      bg.connect(dest);
+
+      noise.start(t);
+      body.start(t);
+      noise.stop(t + 0.13);
+      body.stop(t + 0.085);
+    }
+
+    playMetalCrash(ctx, dest, t, dur, vel) {
+      const noise = ctx.createBufferSource();
+      noise.buffer = this.getNoiseBuffer(ctx);
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.setValueAtTime(4600, t);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(vel, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      noise.connect(hp);
+      hp.connect(g);
+      g.connect(dest);
+      noise.start(t);
+      noise.stop(t + dur + 0.03);
+    }
+
+    playChugPowerChord(ctx, chain, rootFreq, t, dur, vel) {
+      [rootFreq, rootFreq * 1.498, rootFreq * 2].forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        osc.type = i === 1 ? 'square' : 'sawtooth';
+        osc.frequency.setValueAtTime(freq, t);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.linearRampToValueAtTime(vel * (i === 0 ? 0.45 : 0.32), t + 0.006);
+        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        osc.connect(g);
+        g.connect(chain);
+        osc.start(t);
+        osc.stop(t + dur + 0.02);
+      });
+    }
+
+    /* Growl gutturale sintetizzato (formanti vocali + sub-sawtooth + respiro distorto) */
+    playGrowlBurst(ctx, dest, t, dur, startPitch, endPitch, vel) {
+      const src = ctx.createOscillator();
+      src.type = 'sawtooth';
+      src.frequency.setValueAtTime(startPitch, t);
+      src.frequency.linearRampToValueAtTime(endPitch, t + dur * 0.85);
+
+      // Vibrato ruvido/gutturale ad alta frequenza (simulazione false-cord distortion!)
+      const growlMod = ctx.createOscillator();
+      const modGain = ctx.createGain();
+      growlMod.type = 'square';
+      growlMod.frequency.value = 34;
+      modGain.gain.value = 18;
+      growlMod.connect(modGain);
+      modGain.connect(src.frequency);
+
+      const grit = ctx.createBufferSource();
+      grit.buffer = this.getNoiseBuffer(ctx);
+      grit.loop = true;
+
+      const mix = ctx.createGain();
+      mix.gain.value = 0.85;
+
+      const ng = ctx.createGain();
+      ng.gain.value = 0.42;
+
+      const f1 = ctx.createBiquadFilter();
+      f1.type = 'bandpass';
+      f1.Q.value = 3.8;
+      f1.frequency.setValueAtTime(320, t);
+      f1.frequency.linearRampToValueAtTime(660, t + dur * 0.28);
+      f1.frequency.linearRampToValueAtTime(420, t + dur * 0.8);
+
+      const f2 = ctx.createBiquadFilter();
+      f2.type = 'bandpass';
+      f2.Q.value = 4.2;
+      f2.frequency.setValueAtTime(860, t);
+      f2.frequency.linearRampToValueAtTime(1320, t + dur * 0.35);
+      f2.frequency.linearRampToValueAtTime(920, t + dur * 0.85);
+
+      const shaper = ctx.createWaveShaper();
+      shaper.curve = this.makeDistortionCurve(70);
+
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.001, t);
+      env.gain.linearRampToValueAtTime(vel, t + 0.045);
+      env.gain.setValueAtTime(vel * 0.92, t + dur * 0.72);
+      env.gain.exponentialRampToValueAtTime(0.001, t + dur);
+
+      src.connect(mix);
+      grit.connect(ng);
+      ng.connect(mix);
+      mix.connect(f1);
+      mix.connect(f2);
+      f1.connect(shaper);
+      f2.connect(shaper);
+      shaper.connect(env);
+      env.connect(dest);
+
+      src.start(t);
+      growlMod.start(t);
+      grit.start(t);
+      src.stop(t + dur + 0.03);
+      growlMod.stop(t + dur + 0.03);
+      grit.stop(t + dur + 0.03);
+    }
+
+    /* A) Blast beat + riff palm-muted death/thrash */
+    playBlastChugStinger(ctx, now) {
+      const chain = this.createMetalGuitarChain(ctx, this.intrusionBus, 0.26);
+      const step = 0.075; // ~200 BPM sedicesimi
+      const roots = [65.41, 65.41, 65.41, 69.3, 65.41, 65.41, 92.5, 65.41]; // C2–Db2–F#2 cattivissimo
+      this.playMetalCrash(ctx, this.intrusionBus, now, 0.7, 0.14);
+      for (let i = 0; i < 32; i += 1) {
+        const t = now + i * step;
+        this.playMetalKick(ctx, this.intrusionBus, t, i % 2 === 0 ? 0.34 : 0.28);
+        if (i % 4 === 2) this.playMetalSnare(ctx, this.intrusionBus, t, 0.2);
+        const r = roots[i % roots.length];
+        this.playChugPowerChord(ctx, chain, r, t, i % 4 === 3 ? step * 1.4 : step * 0.88, i % 4 === 0 ? 0.95 : 0.72);
+      }
+      this.playMetalCrash(ctx, this.intrusionBus, now + 28 * step, 0.45, 0.15);
+      return 32 * step + 0.2;
+    }
+
+    /* B) Assolo shred thrash/death + dive-bomb whammy finale */
+    playShredSoloStinger(ctx, now) {
+      const chain = this.createMetalGuitarChain(ctx, this.intrusionBus, 0.24);
+      const step = 0.068;
+      // Scala Frigia dominante / minore armonica alta per shred feroce
+      const shredNotes = [69, 70, 73, 74, 76, 77, 81, 82, 85, 86, 82, 81, 77, 76, 74, 73, 74, 76, 77, 81, 82, 85, 86, 89];
+      this.playMetalCrash(ctx, this.intrusionBus, now, 0.75, 0.14);
+      for (let i = 0; i < shredNotes.length; i += 1) {
+        const t = now + i * step;
+        const osc = ctx.createOscillator();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(midiToFreq(shredNotes[i]), t);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.linearRampToValueAtTime(0.55, t + 0.006);
+        g.gain.exponentialRampToValueAtTime(0.001, t + step * 1.15);
+        osc.connect(g);
+        g.connect(chain);
+        osc.start(t);
+        osc.stop(t + step * 1.25);
+
+        if (i % 2 === 0) this.playMetalKick(ctx, this.intrusionBus, t, 0.28);
+        if (i % 4 === 2) this.playMetalSnare(ctx, this.intrusionBus, t, 0.18);
+        if (i % 4 === 0) this.playChugPowerChord(ctx, chain, 73.42, t, step * 2.2, 0.55);
+      }
+
+      // Pinched harmonic + whammy dive-bomb!
+      const dt = now + shredNotes.length * step;
+      const dive = ctx.createOscillator();
+      const dg = ctx.createGain();
+      dive.type = 'sawtooth';
+      dive.frequency.setValueAtTime(midiToFreq(86), dt);
+      dive.frequency.exponentialRampToValueAtTime(midiToFreq(41), dt + 0.72);
+      dg.gain.setValueAtTime(0.58, dt);
+      dg.gain.exponentialRampToValueAtTime(0.001, dt + 0.78);
+      dive.connect(dg);
+      dg.connect(chain);
+      dive.start(dt);
+      dive.stop(dt + 0.8);
+      this.playMetalCrash(ctx, this.intrusionBus, dt, 0.65, 0.16);
+      this.playMetalKick(ctx, this.intrusionBus, dt, 0.36);
+
+      return shredNotes.length * step + 0.82;
+    }
+
+    /* C) Urlo barbaro / death growl con breakdown pesantissimo */
+    playBarbaricGrowlStinger(ctx, now) {
+      const chain = this.createMetalGuitarChain(ctx, this.intrusionBus, 0.26);
+      this.playMetalCrash(ctx, this.intrusionBus, now, 0.7, 0.15);
+      this.playGrowlBurst(ctx, this.intrusionBus, now + 0.04, 1.55, 86, 54, 0.34);
+
+      const hits = [0, 0.28, 0.56, 0.92, 1.2, 1.48, 1.72];
+      hits.forEach((offset, idx) => {
+        const t = now + offset;
+        this.playMetalKick(ctx, this.intrusionBus, t, 0.36);
+        if (idx === 2 || idx === 5) this.playMetalSnare(ctx, this.intrusionBus, t, 0.22);
+        this.playChugPowerChord(ctx, chain, idx % 3 === 1 ? 61.74 : 65.41, t, 0.24, 0.98);
+      });
+      this.playMetalCrash(ctx, this.intrusionBus, now + 1.48, 0.6, 0.16);
+      return 2.15;
+    }
+
+    /* D) Caos thrash/death completo: blast beat + riff tremolo + doppio ruggito */
+    playThrashChaosStinger(ctx, now) {
+      const chain = this.createMetalGuitarChain(ctx, this.intrusionBus, 0.25);
+      const step = 0.07;
+      const tremolo = [65.41, 65.41, 77.78, 65.41, 92.5, 87.31, 77.78, 69.3];
+      this.playMetalCrash(ctx, this.intrusionBus, now, 0.75, 0.15);
+      for (let i = 0; i < 36; i += 1) {
+        const t = now + i * step;
+        this.playMetalKick(ctx, this.intrusionBus, t, 0.32);
+        if (i % 2 === 1) this.playMetalSnare(ctx, this.intrusionBus, t, 0.19);
+        this.playChugPowerChord(ctx, chain, tremolo[i % tremolo.length], t, step * 0.95, 0.78);
+      }
+      this.playGrowlBurst(ctx, this.intrusionBus, now + 0.1, 0.9, 92, 62, 0.32);
+      this.playGrowlBurst(ctx, this.intrusionBus, now + 1.25, 1.15, 78, 50, 0.35);
+      this.playMetalCrash(ctx, this.intrusionBus, now + 1.25, 0.7, 0.16);
+      return 36 * step + 0.28;
+    }
+
     /* Riduce dolcemente il caffè jazz durante il jingle IKEA, poi lo riporta su */
     duckMuzakForIkea() {
+      this.cancelIntrusion(false);
       if (this.musicDuckTimeout) clearTimeout(this.musicDuckTimeout);
       if (!this.musicRunning) return;
       this.musicMode = 'duck';
@@ -341,12 +764,14 @@
         if (this.musicRunning && this.musicMode === 'duck') {
           this.musicMode = 'on';
           this.applyCurrentMusicMode();
+          this.scheduleNextIntrusion();
         }
       }, 1000);
     }
 
     /* Taglio netto di musica + ambience caffetteria sul reveal Death Metal */
     cutMuzakForMetal() {
+      this.cancelIntrusion(false);
       if (this.musicDuckTimeout) {
         clearTimeout(this.musicDuckTimeout);
         this.musicDuckTimeout = null;
@@ -359,6 +784,7 @@
       if (!this.musicRunning || this.musicMode === 'cut') return;
       this.musicMode = active ? 'duck' : 'on';
       this.applyCurrentMusicMode();
+      if (!active) this.scheduleNextIntrusion();
     }
 
     resumeMuzakSoftly() {
@@ -373,6 +799,7 @@
       }
       this.musicMode = 'on';
       this.applyCurrentMusicMode();
+      if (!this.intrusionActive) this.scheduleNextIntrusion();
     }
 
     scheduleJazzStep(step, time, eighthSec) {
